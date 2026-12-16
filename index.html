@@ -273,7 +273,7 @@ return Promise.resolve().then(task).then(function(r){stop();return r},function(e
 <div class="row2"><button type="button" class="wb" id="cancel">Cancel</button><button type="button" class="wb go" id="ok">Confirm</button></div></form></dialog>
 <dialog id="ctdlg"><form id="ctf" novalidate onsubmit="return false"><h2>Contact us</h2><p class="sub">Send us a message and we will reply to your email.</p><textarea id="ctmsg" placeholder="Type your message" maxlength="1000"></textarea><div class="err" id="cterr" hidden></div><div class="row2"><button type="button" class="wb" id="ctcancel">Cancel</button><button type="button" class="wb go" id="ctsend">Send</button></div></form></dialog>
 <div id="toast" hidden></div>
-<div id="csheet" aria-hidden="true"><div class="bd" id="cbd"></div><div class="sh" role="dialog" aria-modal="true" aria-labelledby="ctitle"><div class="gr"></div><div class="hd"><h3 id="ctitle">Buy credits</h3><button type="button" class="x" id="cclose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div><p class="cbl">Current balance: <b id="cbal">0</b> credits &middot; ₦200 per credit</p><div id="cpacks" role="radiogroup" aria-label="Credit packs"></div><button type="button" class="buy" id="cbuy"></button><p class="fine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V8a6 6 0 0112 0v2M5 10h14v11H5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Secure checkout with Paystack</p></div></div>
+<div id="csheet" aria-hidden="true"><div class="bd" id="cbd"></div><div class="sh" role="dialog" aria-modal="true" aria-labelledby="ctitle"><div class="gr"></div><div class="hd"><h3 id="ctitle">Buy credits</h3><button type="button" class="x" id="cclose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div><p class="cbl">Current balance: <b id="cbal">0</b> credits &middot; ₦200 per credit</p><div id="cpacks" role="radiogroup" aria-label="Credit packs"></div><button type="button" class="buy" id="cbuy"></button><div id="refbox" hidden style="margin-top:16px;padding:14px;border:2px solid #FFB800;background:#FFF6DB;border-radius:16px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><b style="font-size:17px">Refer a friend</b><span style="background:#FFB800;color:#0B1F17;font-weight:800;font-size:20px;padding:4px 12px;border-radius:99px;white-space:nowrap">⚡ +4</span></div><p style="margin:4px 0 10px;font-size:14px;color:#6B7C74">Earn <b>4 free credits (₦800)</b> for every friend who joins with your link and uploads 2 stickers.</p><div style="display:flex;gap:8px"><input id="reflink" readonly aria-label="Your referral link" style="flex:1;min-width:0;padding:10px;border:1px solid #D5DED9;border-radius:10px;font:inherit;font-size:14px"><button type="button" id="refcopy" style="padding:10px 16px;border:0;border-radius:10px;background:#0E2A1F;color:#fff;font:inherit;font-weight:700">Copy</button></div></div><p class="fine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V8a6 6 0 0112 0v2M5 10h14v11H5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Secure checkout with Paystack</p></div></div>
 
 
 </div><script>(function(){
@@ -384,6 +384,8 @@ if(pw.length<6){ins[1].focus();say('Password must be at least 6 characters.');re
 if(!window.sb){say('Could not start. Refresh the page and try again.');return}
 msg.hidden=true;
 var c={email:em,password:pw};
+var ref='';try{ref=localStorage.getItem('peel_ref')||''}catch(e){}ref=ref||new URLSearchParams(location.search).get('ref')||'';
+if(mode==='signup'&&ref)c.options={data:{ref:ref}};
 spinAsync(b,function(){
 if(mode==='login')return sb.auth.signInWithPassword(c);
 return sb.auth.signUp(c).then(function(r){
@@ -402,6 +404,7 @@ pw=null;ins[1].value='';
 return enterWallet(r.data.session).catch(function(){say('You are signed in, but your account could not load. Refresh the page.')})
 },function(){say('Could not reach the server. Check your connection and try again.')})}
 window.enterWallet=function(session){return sb.from('profiles').select('credits,balance').eq('id',session.user.id).maybeSingle().then(function(r){if(r.error)throw r.error;openWallet(session.user.email,r.data||{credits:0,balance:0})})};
+try{var rq=new URLSearchParams(location.search).get('ref');if(rq)localStorage.setItem('peel_ref',rq)}catch(e){}
 if(window.sb){sb.auth.getSession().then(function(r){if(r.data&&r.data.session)enterWallet(r.data.session).catch(function(){})})}
 [].forEach.call(document.querySelectorAll('.jf'),function(f){
 [].forEach.call(f.querySelectorAll('.jb'),function(b){b.addEventListener('click',function(e){e.preventDefault();go(f,b)})});
@@ -434,7 +437,7 @@ addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',onS
 })();</script><script>(function(){var b=document.getElementById('mbtn'),m=document.getElementById('mpanel');if(!b||!m)return;function set(o){m.hidden=!o;b.setAttribute('aria-expanded',o?'true':'false')}b.addEventListener('click',function(e){e.stopPropagation();set(m.hidden)});document.addEventListener('click',function(e){if(!m.hidden&&!m.contains(e.target))set(false)});document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden){set(false);b.focus()}});m.addEventListener('click',function(e){var a=e.target.closest('a');if(!a)return;set(false);if(a.dataset.focus){setTimeout(function(){var i=document.getElementById('cta-email');if(i)i.focus({preventScroll:true})},50)}})})();</script><script>(function(){
 var NGN_PER=200,USD_PER=0.145; /* ⚡2 = ₦400 = $0.29 */
 var MIN_NGN=1780;
-var packs=[{c:9,n:'Starter',d:'Starter'},{c:20,n:'Standard',d:'Standard',tag:1},{c:40,n:'Plus',d:'Plus'},{c:100,n:'Max',d:'Max'}].filter(function(p){return p.c*NGN_PER>=MIN_NGN});
+var packs=[{c:9,n:'Starter',d:'Starter'},{c:20,n:'Standard',d:'Standard',tag:1},{c:40,n:'Plus',d:'Plus'}].filter(function(p){return p.c*NGN_PER>=MIN_NGN});
 var sel=packs[1]||packs[0],box=document.getElementById('cpacks'),sheet=document.getElementById('csheet'),buy=document.getElementById('cbuy'),pill=document.querySelector('.me');
 var bolt='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 1.5 3.5 14h7l-1.5 8.5L20.5 9.5h-7z" fill="#FFB800" stroke="#0B1F17" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 function f(n){return n.toLocaleString('en-US')}
@@ -442,7 +445,10 @@ function render(){box.innerHTML='';packs.forEach(function(p){var b=document.crea
 b.innerHTML='<span class="r"></span><span class="t"><b>'+bolt+p.c+' credits'+(p.tag?'<span class="tag">Most popular</span>':'')+'</b>'+p.d+'</span><span class="p">₦'+f(p.c*NGN_PER)+'<small>$'+(p.c*USD_PER).toFixed(2)+'</small></span>';
 b.addEventListener('click',function(){sel=p;render()});box.appendChild(b)});
 buy.textContent='Pay ₦'+f(sel.c*NGN_PER)}
-function set(o){sheet.classList.toggle('open',o);sheet.setAttribute('aria-hidden',o?'false':'true');if(o){document.getElementById('cbal').textContent=document.getElementById('credits').textContent;render();buy.focus({preventScroll:true})}else pill.focus({preventScroll:true})}
+var rbox=document.getElementById('refbox'),rin=document.getElementById('reflink'),rbtn=document.getElementById('refcopy');
+rbtn.addEventListener('click',function(){function done(){rbtn.textContent='Copied';setTimeout(function(){rbtn.textContent='Copy'},1800)}function old(){rin.select();if(document.execCommand('copy'))done()}if(navigator.clipboard)navigator.clipboard.writeText(rin.value).then(done,old);else old()});
+function loadRef(){if(!window.sb)return;sb.auth.getSession().then(function(r){var u=r.data&&r.data.session&&r.data.session.user;rbox.hidden=!u;if(u)rin.value=location.origin+location.pathname+'?ref='+u.id})}
+function set(o){if(o)loadRef();sheet.classList.toggle('open',o);sheet.setAttribute('aria-hidden',o?'false':'true');if(o){document.getElementById('cbal').textContent=document.getElementById('credits').textContent;render();buy.focus({preventScroll:true})}else pill.focus({preventScroll:true})}
 pill.addEventListener('click',function(e){e.stopImmediatePropagation();set(true)},true);
 document.getElementById('cbd').addEventListener('click',function(){set(false)});
 document.getElementById('cclose').addEventListener('click',function(){set(false)});
